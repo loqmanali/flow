@@ -73,6 +73,7 @@ class DeployCommand {
     late String buildFlavor;
     late String buildTarget;
     late String dartDefineFromFile;
+    late bool uploadSentrySymbols;
     late String selectedProfileName;
     Map<String, dynamic>? selectedProfile;
 
@@ -89,6 +90,7 @@ class DeployCommand {
         _deployConfig.buildTarget,
       ]);
       dartDefineFromFile = _deployConfig.dartDefineFromFile;
+      uploadSentrySymbols = _deployConfig.uploadSentrySymbols;
       selectedProfileName = '';
       selectedProfile = null;
     } else {
@@ -133,6 +135,8 @@ class DeployCommand {
         _profileBuildValue(profile, 'dart_define_from_file'),
         _deployConfig.dartDefineFromFile,
       ]);
+      uploadSentrySymbols =
+          _profileBuildBool(profile, 'upload_sentry_symbols') ?? _deployConfig.uploadSentrySymbols;
     }
 
     if (provider == DeployProvider.mixed && platform != DeployPlatform.all) {
@@ -186,6 +190,7 @@ class DeployCommand {
         buildTarget: buildTarget,
         dartDefineFromFile: dartDefineFromFile,
         skipVersionIncrement: skipVersionIncrement,
+        uploadSentrySymbols: uploadSentrySymbols,
       );
     }
 
@@ -430,6 +435,11 @@ class DeployCommand {
   String? _profileBuildValue(Map<String, dynamic> profile, String key) {
     final buildConfig = profile['build'] as Map<String, dynamic>?;
     return _optionalString(buildConfig?[key]) ?? _optionalString(profile[key]);
+  }
+
+  bool? _profileBuildBool(Map<String, dynamic> profile, String key) {
+    final buildConfig = profile['build'] as Map<String, dynamic>?;
+    return buildConfig?[key] as bool? ?? profile[key] as bool?;
   }
 
   String _requiredProfileValue(Map<String, dynamic> profile, String key) {

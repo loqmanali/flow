@@ -110,4 +110,33 @@ void main() {
       );
     });
   });
+
+  group('Sentry symbol upload', () {
+    test('is disabled when the deployment profile opts out', () {
+      expect(
+        BuildService.shouldUploadSentrySymbols(
+          enabled: false,
+          sentryPropertiesExists: true,
+        ),
+        isFalse,
+      );
+    });
+
+    test('runs only when enabled and sentry.properties exists', () {
+      expect(
+        BuildService.shouldUploadSentrySymbols(
+          enabled: true,
+          sentryPropertiesExists: true,
+        ),
+        isTrue,
+      );
+      expect(
+        BuildService.shouldUploadSentrySymbols(
+          enabled: true,
+          sentryPropertiesExists: false,
+        ),
+        isFalse,
+      );
+    });
+  });
 }
