@@ -1,3 +1,13 @@
+## 0.3.1
+
+### Added
+- Run a Firebase account, target app, and tester-group preflight before cleaning
+  or building a distribution artifact.
+- Report the active Firebase account and stop early with account-switch guidance
+  when the configured project cannot be accessed.
+- Allow deployment profiles to disable Sentry symbol uploads with
+  `build.upload_sentry_symbols`.
+
 ## 0.3.0
 
 ### Breaking

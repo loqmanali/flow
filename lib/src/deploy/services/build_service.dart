@@ -10,6 +10,7 @@ class BuildService {
     required DeployMode mode,
     required String buildFlavor,
     required bool skipVersionIncrement,
+    bool uploadSentrySymbols = true,
     String buildTarget = '',
     String dartDefineFromFile = '',
   }) async {
@@ -75,7 +76,7 @@ class BuildService {
         break;
     }
 
-    await _uploadSentrySymbolsIfConfigured();
+    await _uploadSentrySymbolsIfConfigured(enabled: uploadSentrySymbols);
   }
 
   /// Uploads Dart obfuscation maps and native debug symbols to Sentry via
@@ -83,13 +84,18 @@ class BuildService {
   /// — keeps this shared package usable in non-Sentry projects. Failures are
   /// logged but never abort the deploy, since the release artifact is already
   /// built and queued for distribution by this point.
-  static Future<void> _uploadSentrySymbolsIfConfigured() async {
+  static Future<void> _uploadSentrySymbolsIfConfigured({required bool enabled}) async {
     final sentryProperties = File(
       '${Directory.current.path}/sentry.properties',
     );
-    if (!sentryProperties.existsSync()) {
+    if (!shouldUploadSentrySymbols(
+      enabled: enabled,
+      sentryPropertiesExists: sentryProperties.existsSync(),
+    )) {
       logger.detail(
-        'Skipping Sentry symbol upload: sentry.properties not found',
+        enabled
+            ? 'Skipping Sentry symbol upload: sentry.properties not found'
+            : 'Skipping Sentry symbol upload: disabled for this deployment profile',
       );
       return;
     }
@@ -104,6 +110,13 @@ class BuildService {
       logger.warn('Sentry symbol upload failed: $e');
       logger.warn('Continuing — release artifact already built');
     }
+  }
+
+  static bool shouldUploadSentrySymbols({
+    required bool enabled,
+    required bool sentryPropertiesExists,
+  }) {
+    return enabled && sentryPropertiesExists;
   }
 
   static Future<void> buildAndroidApk({

@@ -13,7 +13,8 @@ The file lives at the project root.
 
   "profiles": {
     "dev":        { "mode": "beta",   "provider": "firebase", "platform": "all",
-                    "build": { "flavor": "dev",        "target": "lib/main_dev.dart" },
+                    "build": { "flavor": "dev",        "target": "lib/main_dev.dart",
+                               "upload_sentry_symbols": false },
                     "android": { "package_name": "com.acme.app.dev" },
                     "ios":     { "app_identifier": "com.acme.app.dev" } },
     "staging":    { "mode": "beta",   "provider": "firebase", "platform": "all",
@@ -107,6 +108,8 @@ overrides them.
 
 - `flavor` — passed to Flutter as `--flavor`.
 - `target` — passed to Flutter as `--target`.
+- `upload_sentry_symbols` — runs `sentry_dart_plugin` after the build when
+  `true` (default). Set it to `false` for profiles where Sentry is disabled.
 
 When you use profiles, prefer setting these inside each profile rather than at
 the top level.
@@ -163,6 +166,11 @@ recognizes; values are the changelog text.
 ### `android.firebase_app_distribution`
 
 Type: `Object` · Required for `flow deploy beta --provider firebase` on Android.
+
+Before cleaning or building, Flow prints the active Firebase account and verifies
+that it can read the exact project/app from `app_id` and every configured tester
+group. A failed check stops immediately; switch accounts with
+`firebase login:use` or add one with `firebase login:add`, then retry.
 
 #### `app_id`
 

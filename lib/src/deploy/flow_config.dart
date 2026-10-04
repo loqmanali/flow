@@ -19,6 +19,8 @@ class DeployConfig {
 
   String get buildTarget => _optionalString(build?['target']) ?? '';
 
+  bool get uploadSentrySymbols => build?['upload_sentry_symbols'] as bool? ?? true;
+
   /// Explicit path to the `--dart-define-from-file` config passed to every
   /// build (for example `.env` or `.env.production`).
   ///
