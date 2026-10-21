@@ -3,6 +3,7 @@
 // write to stdout directly.
 
 import 'dart:io';
+import 'services/ipa_artifact_service.dart';
 
 import 'constants.dart';
 
@@ -131,22 +132,7 @@ class Utils {
   }
 
   static Future<String> get iosIpaPath async {
-    final Directory buildDir = Directory(Constants.buildIosIpaDirPath);
-    if (!buildDir.existsSync()) {
-      throw Exception(
-        'Build directory not found at ${Constants.buildIosIpaDirPath}',
-      );
-    }
-
-    final ipaFiles = buildDir.listSync().whereType<File>().where(
-      (file) => file.path.endsWith('.ipa'),
-    );
-
-    if (ipaFiles.isEmpty) {
-      throw Exception('No .ipa file found in build directory');
-    }
-
-    return ipaFiles.first.path;
+    return IpaArtifactService.requireValidatedPath();
   }
 
   static String? _normalizedFlavor(String? flavor) {

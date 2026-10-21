@@ -33,5 +33,12 @@ void main() {
       expect('ipa:'.allMatches(rendered).length, 2);
       expect('ipa: flutter_ipa_path'.allMatches(rendered).length, 2);
     });
+
+    test('requires the exact validated IPA instead of choosing an arbitrary file', () {
+      final rendered = _render();
+      expect(rendered, contains('ENV["FLOW_IPA_PATH"]'));
+      expect(rendered, contains('File.size(ipa) > 0'));
+      expect(rendered, isNot(contains('ipas.max_by')));
+    });
   });
 }

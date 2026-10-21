@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'ipa_artifact_service.dart';
 import '../flow_enums.dart';
 import '../logger.dart';
 import '../pubspec_utils.dart';
@@ -91,10 +93,11 @@ class BuildService {
     if (!shouldUploadSentrySymbols(
       enabled: enabled,
       sentryPropertiesExists: sentryProperties.existsSync(),
+      pluginInstalled: enabled && isSentryPluginInstalled(),
     )) {
       logger.detail(
         enabled
-            ? 'Skipping Sentry symbol upload: sentry.properties not found'
+            ? 'Skipping Sentry symbol upload: sentry.properties or sentry_dart_plugin missing'
             : 'Skipping Sentry symbol upload: disabled for this deployment profile',
       );
       return;
@@ -115,8 +118,23 @@ class BuildService {
   static bool shouldUploadSentrySymbols({
     required bool enabled,
     required bool sentryPropertiesExists,
+    bool pluginInstalled = true,
   }) {
-    return enabled && sentryPropertiesExists;
+    return enabled && sentryPropertiesExists && pluginInstalled;
+  }
+
+  static bool isSentryPluginInstalled({String? projectDir}) {
+    final file = File('${projectDir ?? Directory.current.path}/.dart_tool/package_config.json');
+    if (!file.existsSync()) return false;
+    try {
+      final config = jsonDecode(file.readAsStringSync());
+      if (config is! Map || config['packages'] is! List) return false;
+      return (config['packages'] as List).any(
+        (package) => package is Map && package['name'] == 'sentry_dart_plugin',
+      );
+    } on FormatException {
+      return false;
+    }
   }
 
   static Future<void> buildAndroidApk({
@@ -168,7 +186,19 @@ class BuildService {
     String buildTarget = '',
     String dartDefineFromFile = '',
   }) async {
-    if (await _runProjectFlavorBuild('ipa', buildFlavor)) return;
+    final startedAt = DateTime.now();
+    final previousFiles = IpaArtifactService.snapshot();
+    Future<void> validateIpa() async {
+      await IpaArtifactService.validate(
+        buildFlavor: buildFlavor,
+        buildStartedAt: startedAt,
+        previousFiles: previousFiles,
+      );
+    }
+
+    if (await _runProjectFlavorBuild('ipa', buildFlavor, validateResult: validateIpa)) {
+      return;
+    }
 
     await ProcessRunner.runCommand(
       'pod',
@@ -189,6 +219,7 @@ class BuildService {
       arguments: arguments,
       description: 'Building iOS IPA',
       environment: _flavorEnvironment(buildFlavor),
+      validateResult: validateIpa,
     );
   }
 
@@ -199,8 +230,9 @@ class BuildService {
   /// produce an installable artifact that fails during startup.
   static Future<bool> _runProjectFlavorBuild(
     String target,
-    String buildFlavor,
-  ) async {
+    String buildFlavor, {
+    Future<void> Function()? validateResult,
+  }) async {
     if (buildFlavor.isEmpty || !File('${Directory.current.path}/tool/flavor.dart').existsSync()) {
       return false;
     }
@@ -215,6 +247,7 @@ class BuildService {
         buildFlavor,
       ],
       description: 'Building $buildFlavor $target with project flavor guard',
+      validateResult: validateResult,
     );
     return true;
   }

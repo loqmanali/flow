@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'ipa_artifact_service.dart';
 import '../flow_enums.dart';
 import '../constants.dart';
 import '../logger.dart';
@@ -293,6 +294,7 @@ class FastlaneService {
     await ProcessRunner.runCommand(
       'fastlane',
       arguments: ['beta'],
+      environment: {'FLOW_IPA_PATH': IpaArtifactService.requireValidatedPath()},
       description: 'Uploading to TestFlight',
       workingDir: 'ios',
     );
@@ -362,6 +364,7 @@ class FastlaneService {
       await ProcessRunner.runCommand(
         'fastlane',
         arguments: ['new_update'],
+        environment: {'FLOW_IPA_PATH': IpaArtifactService.requireValidatedPath()},
         description: 'Uploading iOS update to distribution',
         workingDir: 'ios',
       );

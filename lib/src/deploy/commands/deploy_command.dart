@@ -4,6 +4,8 @@ import '../flow_enums.dart';
 import '../logger.dart';
 import 'package:mason_logger/mason_logger.dart' show lightCyan;
 import '../services/build_service.dart';
+import '../services/apple_preflight_service.dart';
+import '../services/ipa_artifact_service.dart';
 import '../services/fastlane_service.dart';
 import '../services/firebase_service.dart';
 
@@ -36,6 +38,10 @@ class DeployCommand {
             abbr: 't',
           )
           ..addFlag('skip-build', abbr: 's', help: 'Skip build process')
+          ..addFlag(
+            'preflight-only',
+            help: 'Check Apple signing access without cleaning, building or uploading',
+          )
           ..addFlag(
             'increment-version',
             help: 'Bump patch version and build number during deploy',
@@ -173,6 +179,14 @@ class DeployCommand {
       selectedProfile?['android'] as Map<String, dynamic>?,
     );
 
+    if (platform != DeployPlatform.android) {
+      await ApplePreflightService.verifyAccess(iosConfig: resolvedIosConfig, buildFlavor: buildFlavor);
+    }
+
+    if (args['preflight-only'] as bool) {
+      return;
+    }
+
     await _initializeProvider(
       provider: provider,
       platform: platform,
@@ -191,6 +205,15 @@ class DeployCommand {
         dartDefineFromFile: dartDefineFromFile,
         skipVersionIncrement: skipVersionIncrement,
         uploadSentrySymbols: uploadSentrySymbols,
+      );
+    }
+
+    // Validate before the first upload, including Android in a mixed deploy.
+    if (platform != DeployPlatform.android) {
+      await IpaArtifactService.validate(
+        buildFlavor: buildFlavor,
+        appIdentifier: resolvedIosConfig['app_identifier']?.toString(),
+        dartDefineFromFile: dartDefineFromFile,
       );
     }
 

@@ -394,13 +394,11 @@ default_platform(:ios)
 # Resolved at lane runtime, not when flow writes this file: the .ipa does not
 # exist yet while the Fastfile is being generated.
 def flutter_ipa_path
-  # Anchor on the Fastfile's own location (<root>/ios/fastlane), not Dir.pwd:
-  # fastlane's cwd is the fastlane dir, so a relative glob would resolve to
-  # ios/build instead of the Flutter project's build/ios/ipa.
-  project_root = File.expand_path("../..", __dir__)
-  ipas = Dir[File.join(project_root, "build/ios/ipa/*.ipa")]
-  UI.user_error!("No .ipa found in build/ios/ipa. Run a build first.") if ipas.empty?
-  ipas.max_by { |path| File.mtime(path) }
+  # Flow selects and validates the exact artifact before any upload starts.
+  ipa = ENV["FLOW_IPA_PATH"]
+  UI.user_error!("IPA not validated by flow. Run flow deploy first.") if ipa.to_s.empty?
+  UI.user_error!("IPA missing or empty: #{ipa}") unless File.file?(ipa) && File.size(ipa) > 0
+  ipa
 end
 
 platform :ios do

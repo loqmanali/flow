@@ -62,6 +62,11 @@ abstract class _DeployActionBase extends Command<int> {
       )
       ..addOption('target', abbr: 't', help: 'Flutter target file (e.g. lib/main_staging.dart).')
       ..addFlag('skip-build', abbr: 's', help: 'Skip the build phase.', negatable: false)
+      ..addFlag(
+        'preflight-only',
+        help: 'Check Apple without building or uploading.',
+        negatable: false,
+      )
       ..addFlag('increment-version', help: 'Bump patch + build number.', negatable: false)
       ..addFlag('skip-version-increment', help: 'Do not change pubspec version.', negatable: false);
   }
@@ -86,6 +91,7 @@ abstract class _DeployActionBase extends Command<int> {
     carryOpt('flavor');
     carryOpt('target');
     carryFlag('skip-build');
+    carryFlag('preflight-only');
     carryFlag('increment-version');
     carryFlag('skip-version-increment');
     passthrough.addAll(results.rest);
@@ -152,6 +158,7 @@ class _DeployRun extends _DeployActionBase {
     carryOpt('flavor');
     carryOpt('target');
     carryFlag('skip-build');
+    carryFlag('preflight-only');
     carryFlag('increment-version');
     carryFlag('skip-version-increment');
     passthrough.addAll(results.rest.skip(1));

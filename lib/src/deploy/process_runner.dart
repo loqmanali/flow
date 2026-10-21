@@ -14,6 +14,7 @@ class ProcessRunner {
     String? description,
     String? workingDir,
     Map<String, String>? environment,
+    Future<void> Function()? validateResult,
   }) async {
     final progress = logger.progress(description ?? 'Running $executable');
     try {
@@ -21,9 +22,10 @@ class ProcessRunner {
       // top, so commands run under whatever constraints the host project sets
       // (e.g. Gradle/Xcode flavor guards that expect a build-flavor env var).
       // Passing null leaves the inherited environment untouched.
-      final mergedEnvironment = environment == null || environment.isEmpty
-          ? null
-          : {...Platform.environment, ...environment};
+      final mergedEnvironment =
+          environment == null || environment.isEmpty
+              ? null
+              : {...Platform.environment, ...environment};
       final process = await Process.start(
         executable,
         arguments,
@@ -42,6 +44,7 @@ class ProcessRunner {
         progress.fail();
         throw Exception('Command failed with exit code $exitCode');
       }
+      await validateResult?.call();
       progress.complete();
     } catch (e) {
       progress.fail();
